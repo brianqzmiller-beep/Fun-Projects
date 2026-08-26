@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Columbus on Coffee — an independent guide to Columbus, OH cafes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=VT323&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<style>
+:root{
+  /* ---- retro-OS palette, lifted from the dialog-box icon sheet ---- */
+  --desktop: #DCC98A;         /* desktop / page background */
+  --desktop2: #D3BC79;
+  --win-body: #F7ECC8;        /* window / dialog interior */
+  --win-body2: #FBF6E4;       /* lighter panel / input field */
+  --ink: #17140D;             /* near-black outline + text */
+  --red: #E85A4B;             /* title bar red */
+  --red-dark: #C43F32;
+  --teal: #2FA6B3;            /* title bar teal */
+  --teal-dark: #1C7A87;
+  --gold: #EFC23A;            /* title bar yellow */
+  --gold-dark: #C89A1E;
+  --folder: #F0C14B;
+  --folder-dark: #C99A1E;
+  --green: #4E9A5B;
+  --border-w: 3px;
+  --shadow-off: 5px;
+}
+*{box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  margin:0;
+  background:var(--desktop);
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(23,20,13,0.08) 1px, transparent 0);
+  background-size:22px 22px;
+  color:var(--ink);
+  font-family:'Inter',sans-serif;
+  font-size:16px;
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+::selection{background:var(--ink);color:var(--win-body);}
+a{color:inherit;}
+h1,h2,h3,h4{font-family:'Space Grotesk',sans-serif;font-weight:700;margin:0;letter-spacing:-0.01em;}
+.mono{font-family:'IBM Plex Mono',monospace;}
+.eyebrow{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:11px;
+  letter-spacing:0.12em;
+  text-transform:uppercase;
+  color:var(--red-dark);
+  font-weight:600;
+  display:inline-flex;align-items:center;gap:7px;
+}
+.eyebrow::before{content:"";width:9px;height:9px;background:var(--red);border:2px solid var(--ink);display:inline-block;}
+button{font-family:inherit;}
+
+/* ================= WINDOW CHROME SYSTEM ================= */
+.win{
+  background:var(--win-body);
+  border:var(--border-w) solid var(--ink);
+  box-shadow: var(--shadow-off) var(--shadow-off) 0 var(--ink);
+}
+.titlebar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:8px 10px 8px 12px;
+  border-bottom:var(--border-w) solid var(--ink);
+  font-family:'Space Grotesk',sans-serif;
+  font-weight:700;font-size:14px;
+  color:var(--win-body2);
+  user-select:none;
+}
+.titlebar.tb-red{background:var(--red);}
+.titlebar.tb-teal{background:var(--teal);}
+.titlebar.tb-gold{background:var(--gold);color:var(--ink);}
+.titlebar .tb-title{display:flex;align-items:center;gap:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.tb-icon{width:13px;height:13px;background:var(--win-body2);border:2px solid var(--ink);flex:none;}
+.win-controls{display:flex;gap:5px;flex:none;}
+.wc{
+  width:18px;height:18px;
+  background:var(--win-body2);border:2px solid var(--ink);
+  display:flex;align-items:center;justify-content:center;
+  font-size:10px;line-height:1;color:var(--ink);font-weight:700;
+  font-family:'IBM Plex Mono',monospace;
+}
+.wc.close{background:var(--win-body2);}
+.bg-red{background:var(--red);color:var(--win-body2);}
+.bg-teal{background:var(--teal);color:var(--win-body2);}
+.bg-gold{background:var(--gold);color:var(--ink);}
+
+/* ---------- Buttons (OK / Cancel style) ---------- */
+.btn{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:11px 22px;
+  border:var(--border-w) solid var(--ink);
+  background:var(--win-body2);color:var(--ink);
+  font-family:'Space Grotesk',sans-serif;
+  font-size:14px;font-weight:700;cursor:pointer;
+  box-shadow: 4px 4px 0 var(--ink);
+  transition:transform .08s ease, box-shadow .08s ease;
+}
+.btn:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--ink);}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink);}
+.btn-primary{background:var(--red);color:var(--win-body2);}
+.btn-primary:hover{background:var(--red-dark);}
+.btn-ghost{background:var(--win-body2);}
+.btn-teal{background:var(--teal);color:var(--win-body2);}
+
+/* ---------- Layout shell ---------- */
+.wrap{max-width:1120px;margin:0 auto;padding:0 28px;}
+@media (max-width:640px){.wrap{padding:0 18px;}}
+
+header.site{
+  position:sticky;top:0;z-index:50;
+  padding-top:14px;
+}
+.chrome-window{
+  margin:0 auto;
+}
+.nav-row{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px 14px;
+  background:var(--win-body);
+  border-top:2px solid var(--win-body);
+}
+.brand{display:flex;align-items:center;gap:10px;cursor:pointer;background:none;border:none;padding:0;}
+.brand-mark{
+  width:28px;height:28px;
+  background:var(--folder);border:2.5px solid var(--ink);
+  position:relative;flex:none;
+}
+.brand-mark::after{
+  content:"";position:absolute;left:2px;top:-4px;width:12px;height:5px;background:var(--folder);border:2.5px solid var(--ink);border-bottom:none;
+}
+.brand-text{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:16px;line-height:1.1;color:var(--ink);text-align:left;}
+.brand-text small{display:block;font-family:'IBM Plex Mono',monospace;font-weight:500;font-size:9.5px;letter-spacing:0.08em;text-transform:uppercase;color:var(--ink);opacity:0.65;margin-top:2px;}
+
+nav.main{display:flex;gap:6px;align-items:center;flex-wrap:wrap;}
+nav.main button{
+  background:var(--win-body2);border:2px solid var(--ink);cursor:pointer;
+  font-size:12.5px;font-weight:700;color:var(--ink);
+  padding:7px 13px;
+  font-family:'Space Grotesk',sans-serif;
+  box-shadow:2px 2px 0 var(--ink);
+  transition:transform .08s ease, box-shadow .08s ease, background .1s;
+}
+nav.main button:hover{background:var(--gold);}
+nav.main button.active{background:var(--red);color:var(--win-body2);transform:translate(2px,2px);box-shadow:0 0 0 var(--ink);}
+.nav-toggle{display:none;background:var(--win-body2);border:2px solid var(--ink);padding:7px 10px;cursor:pointer;box-shadow:2px 2px 0 var(--ink);}
+@media (max-width:760px){
+  nav.main{display:none;width:100%;margin-top:10px;}
+  nav.main.open{display:flex;}
+  .nav-toggle{display:block;}
+}
+
+main{min-height:60vh;padding-top:22px;}
+.view{display:none;animation:fadein .2s ease;}
+.view.active{display:block;}
+@keyframes fadein{from{opacity:0;}to{opacity:1;}}
+
+footer.site{
+  margin-top:90px;
+  background:var(--ink);
+  color:var(--win-body2);
+  padding:0;
+  border-top:var(--border-w) solid var(--ink);
+}
+footer.site .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:14px;align-items:center;padding:16px 28px;font-family:'IBM Plex Mono',monospace;font-size:12px;}
+footer.site .foot-start{
+  display:flex;align-items:center;gap:8px;background:var(--gold);color:var(--ink);
+  padding:7px 14px;border:2px solid var(--win-body2);font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:12.5px;
+}
+footer.site button.foot-start{
+  cursor:pointer;text-decoration:none;box-shadow:2px 2px 0 var(--win-body2);
+  transition:transform .08s ease, box-shadow .08s ease, background .1s;
+}
+footer.site button.foot-start:hover{background:var(--gold-dark);}
+footer.site button.foot-start:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--win-body2);}
+footer.site .foot-links{display:flex;gap:16px;}
+footer.site button{background:none;border:none;color:var(--win-body2);cursor:pointer;font-size:12px;text-decoration:underline;text-underline-offset:3px;padding:0;font-family:'IBM Plex Mono',monospace;}
+
+/* ---------- HOME ---------- */
+.hero-window{margin-top:26px;}
+.hero-body{padding:40px 36px 36px;}
+.hero-body h1{
+  font-size:clamp(30px,5.4vw,54px);
+  line-height:1.05;
+  max-width:760px;
+}
+.hero-body h1 .accent{color:var(--red-dark);}
+.hero-sub{
+  max-width:560px;margin-top:18px;
+  font-size:16px;color:var(--ink);opacity:0.8;
+}
+.hero-actions{display:flex;gap:14px;margin-top:26px;flex-wrap:wrap;}
+
+.line-section{padding:52px 0 10px;}
+.line-caption{max-width:640px;margin:10px 0 6px;color:var(--ink);opacity:0.75;font-size:14.5px;}
+.line-map-scroll{overflow-x:auto;padding:10px;}
+.line-map-svg{display:block;min-width:900px;}
+.line-stop-label{font-family:'IBM Plex Mono',monospace;font-size:11.5px;font-weight:600;fill:var(--ink);cursor:pointer;}
+.line-stop-count{font-family:'IBM Plex Mono',monospace;font-size:10px;fill:var(--ink);opacity:0.6;}
+.line-stop-dot{cursor:pointer;transition:r .12s;}
+.line-stop-dot:hover{r:11;}
+.line-stop-g:hover .line-stop-label{fill:var(--red-dark);}
+
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:40px 0 6px;}
+@media(max-width:640px){.stats-row{grid-template-columns:repeat(2,1fr);}}
+.stat{
+  background:var(--win-body2);border:var(--border-w) solid var(--ink);
+  box-shadow:4px 4px 0 var(--ink);padding:16px 14px;
+}
+.stat b{display:block;font-family:'VT323',monospace;font-size:40px;font-weight:400;color:var(--red-dark);line-height:1;}
+.stat span{font-size:10.5px;color:var(--ink);opacity:0.7;font-family:'IBM Plex Mono',monospace;text-transform:uppercase;letter-spacing:.05em;}
+
+.section-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin:64px 0 20px;flex-wrap:wrap;}
+.section-head h2{font-size:25px;display:flex;align-items:center;gap:10px;}
+.section-head h2::before{content:"";width:14px;height:14px;background:var(--gold);border:2.5px solid var(--ink);display:inline-block;}
+.section-head a.textlink, .textlink{
+  font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.02em;font-weight:600;
+  color:var(--ink);cursor:pointer;text-decoration:none;
+  background:var(--win-body2);border:2px solid var(--ink);padding:6px 12px;box-shadow:2px 2px 0 var(--ink);
+}
+
+.nbhd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px;}
+.nbhd-card{
+  background:var(--win-body2);border:var(--border-w) solid var(--ink);
+  cursor:pointer;transition:transform .1s, box-shadow .1s;
+  text-align:left;box-shadow:4px 4px 0 var(--ink);padding:0;overflow:hidden;
+}
+.nbhd-card:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--ink);}
+.nbhd-card:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink);}
+.nbhd-card .nb-top{padding:8px 12px;display:flex;align-items:center;gap:8px;border-bottom:2px solid var(--ink);font-family:'Space Grotesk',sans-serif;}
+.nbhd-card .nb-name{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:15.5px;}
+.nbhd-card .nb-count{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink);opacity:0.65;padding:10px 12px;}
+
+.featured-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;}
+@media(max-width:860px){.featured-grid{grid-template-columns:repeat(2,1fr);}}
+@media(max-width:560px){.featured-grid{grid-template-columns:1fr;}}
+
+/* ---------- Cafe cards (mini windows) ---------- */
+.cafe-card{
+  background:var(--win-body2);border:var(--border-w) solid var(--ink);
+  cursor:pointer;transition:transform .1s, box-shadow .1s;
+  display:flex;flex-direction:column;text-align:left;height:100%;
+  box-shadow:4px 4px 0 var(--ink);overflow:hidden;padding:0;
+}
+.cafe-card:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--ink);}
+.cafe-card:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink);}
+.cc-tb{
+  display:flex;justify-content:space-between;align-items:center;gap:8px;
+  padding:6px 9px;border-bottom:2px solid var(--ink);
+  font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:12.5px;color:var(--win-body2);
+}
+.cc-tb .cc-dots{display:flex;gap:4px;flex:none;}
+.cc-tb .cc-dots span{width:9px;height:9px;background:var(--win-body2);border:1.5px solid var(--ink);}
+.cc-body{padding:14px 15px 15px;display:flex;flex-direction:column;gap:8px;flex:1;}
+.cafe-card-top{display:flex;justify-content:space-between;align-items:center;gap:8px;}
+.cafe-card .cname{font-family:'Space Grotesk',sans-serif;font-size:16.5px;font-weight:700;line-height:1.2;}
+.cafe-card .crating{font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--ink);white-space:nowrap;flex:none;font-weight:600;}
+.cafe-card .cnbhd{font-family:'IBM Plex Mono',monospace;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink);opacity:0.6;}
+.cafe-card .cblurb{font-size:13px;color:var(--ink);opacity:0.85;line-height:1.5;}
+.cafe-card .ctags{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:6px;}
+.tag{
+  font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:600;
+  background:var(--win-body);color:var(--ink);border:1.5px solid var(--ink);
+  padding:2px 7px;
+}
+
+/* ---------- Directory ---------- */
+.dir-header{padding:30px 0 12px;}
+.dir-controls{
+  display:flex;gap:12px;flex-wrap:wrap;align-items:center;
+  margin:22px 0 8px;position:sticky;top:118px;z-index:20;
+  padding:10px 0;
+}
+.search-box{
+  flex:1;min-width:220px;
+  display:flex;align-items:center;gap:8px;
+  border:var(--border-w) solid var(--ink);background:var(--win-body2);padding:10px 14px;
+  box-shadow:inset 2px 2px 0 rgba(23,20,13,0.12);
+}
+.search-box input{border:none;background:none;outline:none;font-family:'IBM Plex Mono',monospace;font-size:13.5px;width:100%;color:var(--ink);}
+.chip-row{display:flex;gap:7px;flex-wrap:wrap;}
+.chip{
+  font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;
+  border:2px solid var(--ink);background:var(--win-body2);color:var(--ink);
+  padding:6px 12px;cursor:pointer;white-space:nowrap;
+  box-shadow:2px 2px 0 var(--ink);
+}
+.chip.active{background:var(--ink);color:var(--win-body);box-shadow:0 0 0 var(--ink);transform:translate(2px,2px);}
+.dir-count{font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--ink);opacity:0.65;margin:10px 0 24px;}
+.dir-neighborhood-block{margin-bottom:48px;}
+.dir-neighborhood-block h3{font-size:19px;margin-bottom:14px;display:flex;align-items:center;gap:10px;}
+.dir-neighborhood-block h3 .folder-ico{width:16px;height:12px;background:var(--folder);border:2px solid var(--ink);position:relative;flex:none;}
+.dir-neighborhood-block h3 .nct{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink);opacity:0.6;font-weight:400;}
+.dir-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;}
+.empty-state{padding:60px 20px;text-align:center;color:var(--ink);opacity:0.7;background:var(--win-body2);border:var(--border-w) solid var(--ink);box-shadow:4px 4px 0 var(--ink);}
+
+/* ---------- Map (Leaflet retro skin) ---------- */
+.map-wrap{padding:10px;margin:26px 0;}
+#leafletMap{
+  width:100%;height:640px;
+  border:2px solid var(--ink);
+  background:var(--win-body2);
+}
+@media(max-width:640px){#leafletMap{height:480px;}}
+.leaflet-tile-pane{filter:sepia(28%) saturate(0.75) brightness(1.03) contrast(0.95) hue-rotate(-6deg);}
+.leaflet-control-zoom{border:2.5px solid var(--ink) !important;box-shadow:3px 3px 0 var(--ink) !important;border-radius:0 !important;}
+.leaflet-control-zoom a{
+  background:var(--win-body2) !important;color:var(--ink) !important;
+  border-radius:0 !important;font-family:'Space Grotesk',sans-serif !important;font-weight:700 !important;
+}
+.leaflet-control-zoom a:hover{background:var(--gold) !important;}
+.leaflet-control-attribution{
+  background:var(--win-body2) !important;border:2px solid var(--ink) !important;
+  font-family:'IBM Plex Mono',monospace !important;font-size:9.5px !important;
+  border-radius:0 !important;padding:1px 6px !important;
+}
+.map-pin-marker{
+  border-radius:50%;border:2.5px solid var(--ink);
+  box-shadow:2px 2px 0 var(--ink);
+}
+.map-legend{display:flex;flex-wrap:wrap;gap:8px 10px;margin:18px 0 6px;}
+.legend-item{display:flex;align-items:center;gap:6px;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;color:var(--ink);cursor:pointer;background:var(--win-body2);border:2px solid var(--ink);padding:5px 10px;}
+.legend-dot{width:9px;height:9px;flex:none;border:1.5px solid var(--ink);border-radius:50%;}
+.legend-item.dim{opacity:0.35;}
+
+/* ---------- Popup: styled as a mini retro window ---------- */
+.leaflet-popup-content-wrapper{
+  background:var(--win-body) !important;
+  border:var(--border-w) solid var(--ink) !important;
+  border-radius:0 !important;
+  box-shadow:5px 5px 0 var(--ink) !important;
+  padding:0 !important;
+}
+.leaflet-popup-content{margin:0 !important;width:250px !important;}
+.leaflet-popup-tip-container{display:none !important;}
+.leaflet-popup-close-button{display:none !important;}
+.pp-tb{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:7px 10px;border-bottom:2.5px solid var(--ink);
+  font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:12.5px;color:var(--win-body2);
+}
+.pp-tb .pp-close{
+  width:16px;height:16px;background:var(--win-body2);border:2px solid var(--ink);
+  display:flex;align-items:center;justify-content:center;font-size:9px;color:var(--ink);cursor:pointer;flex:none;
+}
+.pp-body{padding:12px 13px 13px;}
+.pp-name{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:15px;margin-bottom:3px;}
+.pp-meta{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--ink);opacity:0.7;margin-bottom:9px;}
+.pp-actions{display:flex;flex-direction:column;gap:6px;}
+.pp-btn{
+  display:flex;align-items:center;justify-content:space-between;
+  font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;
+  background:var(--win-body2);border:2px solid var(--ink);color:var(--ink);
+  padding:6px 10px;cursor:pointer;text-decoration:none;box-shadow:2px 2px 0 var(--ink);
+  transition:transform .08s, box-shadow .08s;
+}
+.pp-btn:hover{transform:translate(-1px,-1px);box-shadow:3px 3px 0 var(--ink);}
+.pp-btn:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--ink);}
+.pp-btn.pp-primary{background:var(--red);color:var(--win-body2);}
+
+/* ---------- About ---------- */
+.about-hero{padding:30px 0 10px;max-width:680px;}
+.about-body{max-width:680px;padding:14px 0 60px;}
+.about-body p{margin:0 0 20px;color:var(--ink);opacity:0.85;font-size:15.5px;line-height:1.7;}
+.about-body h3{font-size:18px;margin:32px 0 12px;display:flex;align-items:center;gap:9px;}
+.about-body h3::before{content:"";width:11px;height:11px;background:var(--teal);border:2px solid var(--ink);display:inline-block;}
+.pull{
+  font-family:'Space Grotesk',sans-serif;font-size:19px;font-weight:600;
+  color:var(--ink);background:var(--win-body2);border:var(--border-w) solid var(--ink);
+  padding:20px 22px;margin:32px 0;box-shadow:4px 4px 0 var(--ink);
+}
+
+/* ---------- Cafe detail ---------- */
+.cafe-detail{padding:26px 0 70px;}
+.back-link{
+  display:inline-flex;align-items:center;gap:6px;
+  font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;color:var(--ink);
+  background:var(--win-body2);border:2px solid var(--ink);cursor:pointer;padding:6px 12px;margin-bottom:24px;
+  box-shadow:2px 2px 0 var(--ink);
+}
+.back-link:hover{background:var(--gold);}
+.cd-window .titlebar{padding:10px 12px 10px 14px;}
+.cd-inner{padding:30px 30px 32px;}
+.cd-head{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;align-items:flex-start;}
+.cd-head h1{font-size:clamp(24px,4vw,36px);max-width:640px;}
+.cd-nbhd{margin-top:10px;}
+.cd-nbhd button{background:var(--win-body);border:2px solid var(--ink);padding:5px 10px;cursor:pointer;color:var(--ink);font-family:'IBM Plex Mono',monospace;font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;box-shadow:2px 2px 0 var(--ink);}
+.cd-rating{text-align:right;flex:none;background:var(--gold);border:2.5px solid var(--ink);padding:8px 16px;box-shadow:3px 3px 0 var(--ink);}
+.cd-rating b{font-family:'VT323',monospace;font-size:32px;font-weight:400;color:var(--ink);display:block;line-height:1;}
+.cd-rating span{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink);opacity:0.7;text-transform:uppercase;}
+.cd-body{display:grid;grid-template-columns:1.5fr 1fr;gap:28px;margin-top:28px;}
+@media(max-width:760px){.cd-body{grid-template-columns:1fr;gap:22px;}}
+.cd-blurb{font-size:16px;line-height:1.65;color:var(--ink);}
+.cd-tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px;}
+.cd-facts{background:var(--win-body);border:var(--border-w) solid var(--ink);padding:20px;box-shadow:inset 3px 3px 0 rgba(23,20,13,0.08);}
+.fact-row{padding:12px 0;border-bottom:2px dashed rgba(23,20,13,0.25);}
+.fact-row:last-child{border-bottom:none;padding-bottom:0;}
+.fact-row:first-child{padding-top:0;}
+.fact-label{font-family:'IBM Plex Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink);opacity:0.6;margin-bottom:4px;font-weight:600;}
+.fact-value{font-size:14px;line-height:1.5;}
+.fact-value a{color:var(--red-dark);text-decoration:none;border-bottom:2px solid currentColor;font-weight:600;}
+.cd-more{margin-top:60px;}
+.price-dots span{opacity:0.25;font-family:'VT323',monospace;font-size:20px;}
+.price-dots span.on{opacity:1;color:var(--red-dark);}
+</style>
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap">
+    <div class="win chrome-window">
+      <div class="titlebar tb-red">
+        <span class="tb-title"><span class="tb-icon"></span> COLUMBUS-ON-COFFEE.EXE</span>
+        <span class="win-controls"><span class="wc">–</span><span class="wc">▢</span><span class="wc close">×</span></span>
+      </div>
+      <div class="nav-row">
+        <button class="brand" onclick="go('home')">
+          <span class="brand-mark"></span>
+          <span class="brand-text">Columbus on Coffee<small>An independent café guide</small></span>
+        </button>
+        <nav class="main" id="mainNav">
+          <button data-route="home" onclick="go('home')">HOME</button>
+          <button data-route="directory" onclick="go('directory')">DIRECTORY</button>
+          <button data-route="map" onclick="go('map')">MAP</button>
+          <button data-route="about" onclick="go('about')">ABOUT</button>
+        </nav>
+        <button class="nav-toggle" onclick="document.getElementById('mainNav').classList.toggle('open')" aria-label="Toggle menu">☰</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap" id="app">
+
+  <!-- HOME -->
+  <section class="view" id="view-home">
+
+    <div class="win hero-window">
+      <div class="titlebar tb-teal">
+        <span class="tb-title"><span class="tb-icon"></span> WELCOME.MSG</span>
+        <span class="win-controls"><span class="wc">–</span><span class="wc">▢</span><span class="wc close">×</span></span>
+      </div>
+      <div class="hero-body">
+        <div class="eyebrow">61 independent cafés · 13 neighborhoods</div>
+        <h1 style="margin-top:16px;">Columbus has no subway.<br><span class="accent">Its only line runs on espresso.</span></h1>
+        <p class="hero-sub">Thirteen neighborhoods, one continuous crawl of roasteries, bakeries, and corner counters — mapped out like the transit system this city has never quite built. Start anywhere on the line.</p>
+        <div class="hero-actions">
+          <button class="btn btn-primary" onclick="go('directory')">Browse the directory →</button>
+          <button class="btn btn-ghost" onclick="go('map')">See the map</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="stats-row" id="statsRow"></div>
+
+    <div class="line-section">
+      <div class="section-head" style="margin-top:0;">
+        <h2>The Line</h2>
+      </div>
+      <p class="line-caption">Every stop is a neighborhood. Tap a stop to jump straight to its cafés. (Scroll sideways on small screens.)</p>
+      <div class="win">
+        <div class="line-map-scroll">
+          <svg class="line-map-svg" id="lineMapSvg" viewBox="0 0 1200 320"></svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-head">
+      <h2>A few to start with</h2>
+      <button class="textlink" onclick="go('directory')">View full directory</button>
+    </div>
+    <div class="featured-grid" id="featuredGrid"></div>
+
+    <div class="section-head">
+      <h2>Explore by neighborhood</h2>
+    </div>
+    <div class="nbhd-grid" id="nbhdGrid"></div>
+
+  </section>
+
+  <!-- DIRECTORY -->
+  <section class="view" id="view-directory">
+    <div class="dir-header">
+      <div class="eyebrow">The full directory</div>
+      <h1 style="font-size:32px;margin-top:14px;">61 cafés, thirteen neighborhoods</h1>
+    </div>
+    <div class="dir-controls">
+      <div class="search-box">
+        <span class="mono" style="font-size:13px;">⌕</span>
+        <input type="text" id="searchInput" placeholder="SEARCH BY NAME, NEIGHBORHOOD, OR VIBE…" oninput="renderDirectory()">
+      </div>
+    </div>
+    <div class="chip-row" id="chipRow" style="margin-bottom:6px;"></div>
+    <div class="dir-count" id="dirCount"></div>
+    <div id="dirResults"></div>
+  </section>
+
+  <!-- MAP -->
+  <section class="view" id="view-map">
+    <div class="dir-header">
+      <div class="eyebrow">A real street map, real coordinates</div>
+      <h1 style="font-size:32px;margin-top:14px;">Where they actually are</h1>
+      <p style="max-width:600px;color:var(--ink);opacity:0.75;margin-top:14px;">Click any pin for a quick card with directions, website, and Instagram. Use the neighborhood chips below to show or hide clusters.</p>
+    </div>
+    <div class="map-legend" id="mapLegend"></div>
+    <div class="win map-wrap">
+      <div id="leafletMap"></div>
+    </div>
+  </section>
+
+  <!-- ABOUT -->
+  <section class="view" id="view-about">
+    <div class="win">
+      <div class="titlebar tb-gold">
+        <span class="tb-title"><span class="tb-icon"></span> README.TXT</span>
+        <span class="win-controls"><span class="wc">–</span><span class="wc">▢</span><span class="wc close">×</span></span>
+      </div>
+      <div style="padding:34px 36px;">
+        <div class="about-hero" style="padding:0;">
+          <div class="eyebrow">About this project</div>
+          <h1 style="font-size:32px;margin-top:14px;">Why a coffee map of Columbus</h1>
+        </div>
+        <div class="about-body" style="padding-top:14px;padding-bottom:10px;">
+          <p>Columbus is a city organized around a handful of long, straight corridors — High Street chief among them, running unbroken from the Short North down through downtown and German Village, and north through the university district, Clintonville, and Worthington. Coffee shops have settled along that spine and its side streets the way stations settle along a rail line, whether or not the city ever built the rail to match.</p>
+          <p class="pull">This site treats that pattern literally: neighborhoods as stops, cafés as the reason to get off at each one.</p>
+          <h3>What's here</h3>
+          <p>Sixty-one independent and locally rooted coffee shops across thirteen Columbus-area neighborhoods, from Dublin and Westerville in the north to German Village and Bexley in the south. Each entry includes a neighborhood, address, typical hours, and a short, honest description of what makes the place worth a stop — written from publicly available information, not from a press release.</p>
+          <h3>What's not here</h3>
+          <p>National chains, mostly. A few multi-location Columbus-born names (Stauf's, Fox in the Snow, Crimson Cup) show up more than once because they've genuinely earned a presence in several neighborhoods — but the drive-thru energy-drink stands and the coffee counters inside big-box stores were left off on purpose.</p>
+          <h3>A note on accuracy</h3>
+          <p>Hours, prices, and details change. This is a snapshot, not a live feed — always worth a quick check before you make the trip, especially for the smaller, owner-run shops that keep unusual or weekend-only hours.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CAFE DETAIL -->
+  <section class="view" id="view-cafe">
+    <div class="cafe-detail" id="cafeDetailContent"></div>
+  </section>
+
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <button class="foot-start" onclick="surpriseMe()" title="Jump to a random café">🎲 SURPRISE ME</button>
+    <span class="mono">Columbus on Coffee — an independent, unaffiliated guide. Not associated with any café listed.</span>
+    <span class="foot-links">
+      <button onclick="go('directory')">Directory</button>
+      <button onclick="go('map')">Map</button>
+      <button onclick="go('about')">About</button>
+    </span>
+  </div>
+</footer>
+
+<script>
+const CAFES = [
+// DOWNTOWN
+{id:"black-kahawa",name:"Black Kahawa Coffee",neighborhood:"Downtown",area:"downtown",address:"2 E Broad St, Columbus, OH 43215",lat:39.9625,lng:-83.0004,rating:4.7,price:1,hours:"Tue–Fri 6a–8p (late Thu/Fri to 10p) · Sat 6a–10p · Mon 7a–5p · Closed Sun",phone:"",tags:["Roastery","Bar at night","Patio"],blurb:"Beans are roasted on site in a corner storefront that turns from espresso counter to cocktail bar as the day goes on. The Zanzibar-spice drinks and East African-leaning roasts set it apart from the rest of downtown."},
+{id:"roosevelt-coffeehouse",name:"The Roosevelt Coffeehouse",neighborhood:"Downtown",area:"downtown",address:"300 E Long St, Columbus, OH 43215",lat:39.966,lng:-82.9931,rating:4.7,price:1,hours:"Mon–Fri 7a–6p · Sat–Sun 8a–6p",phone:"(614) 670-5228",tags:["Big seating","Event space","Merch"],blurb:"A sprawling, art-filled downtown anchor with a rentable event space in back and a rotating cast of local pastry and pottery collaborators. Good for settling in with a laptop for a few hours."},
+{id:"maudines",name:"Maudine's",neighborhood:"Downtown",area:"downtown",address:"77 Belle St, Columbus, OH 43215",lat:39.9595,lng:-83.009,rating:4.5,price:1,hours:"Daily 6:30a–7p",phone:"(614) 607-6700",tags:["Hotel cafe","Breakfast"],blurb:"Tucked inside the Junto Hotel near COSI, with a modern, light-filled room built as much for breakfast plates as for coffee. A reliable stop before a day of downtown sightseeing."},
+{id:"qahwah-house",name:"Qahwah House Coffee",neighborhood:"Downtown",area:"downtown",address:"189 E Main St, Columbus, OH 43215",lat:39.9566,lng:-82.9942,rating:4.8,price:2,hours:"Mon–Thu 7:30a–10:30p · Fri 7:30a–11p · Sat 8a–11p · Sun 9a–10:30p",phone:"(614) 414-5742",tags:["Yemeni coffee","Late night","Dessert"],blurb:"Traditional Yemeni coffee, cardamom lattes, and honeycomb pastries in a large, plant-lined room that stays open well past most downtown shops. A destination in its own right, not just a coffee stop."},
+{id:"cafe-de-nook",name:"Cafe De Nook",neighborhood:"Downtown",area:"downtown",address:"175 S 3rd St, Columbus, OH 43215",lat:39.9588,lng:-82.9978,rating:4.8,price:1,hours:"Mon–Thu 7a–3p · Fri 7a–12p · Closed Sat–Sun",phone:"(614) 745-3712",tags:["Hidden gem","Office-building cafe"],blurb:"Easy to walk past — it sits inside the KeyBank building across from Columbus Commons — and worth seeking out for the unfussy, plant-heavy interior and a menu of well-built lattes."},
+{id:"brioso-roastery",name:"Brioso Roastery & Coffee Bar",neighborhood:"Downtown",area:"downtown",address:"329 E Long St, Columbus, OH 43215",lat:39.9658,lng:-82.9922,rating:4.8,price:1,hours:"Mon–Fri 7a–2p · Sat 8a–2p · Closed Sun",phone:"(614) 754-9511",tags:["Roastery","Quiet"],blurb:"Small-batch roasting happens right in the room, so the espresso bar smells the way a coffee shop should. Calm, unhurried, and a favorite for anyone who wants to talk through a bag of beans before buying."},
+{id:"restoration-roastery",name:"Restoration Roastery",neighborhood:"Downtown",area:"downtown",address:"66 E Broad St, Columbus, OH 43215",lat:39.9628,lng:-82.9988,rating:4.8,price:1,hours:"Mon–Fri 6:30a–2p · Closed Sat–Sun",phone:"",tags:["No tipping","Flights","Pastries"],blurb:"A tip-free downtown shop known for coffee flights that let you taste several roasts side by side, plus a case of pastries that regulars say rivals any bakery in the neighborhood."},
+
+// SHORT NORTH / ITALIAN VILLAGE
+{id:"one-line-shortnorth",name:"One Line Coffee – Short North",neighborhood:"Short North",area:"shortnorth",address:"745 N High St, Columbus, OH 43215",lat:39.9776,lng:-83.0038,rating:4.6,price:1,hours:"Mon–Thu 7a–7p · Fri 7a–8p · Sat 8a–9p · Sun 8a–7p",phone:"(614) 564-9852",tags:["Roastery","Merch","Brew gear"],blurb:"One Line's flagship roasts its own beans and sells the brewing gear to match. Espresso is the strong suit, and the shop leans into a relaxed, work-friendly pace even during the High Street rush."},
+{id:"tertulia",name:"Tertulia",neighborhood:"Short North",area:"shortnorth",address:"997 N High St, Columbus, OH 43201",lat:39.9827,lng:-83.0049,rating:4.7,price:2,hours:"Mon–Thu 9a–5p · Fri–Sun 9a–8p",phone:"(614) 585-2102",tags:["Bakery","New"],blurb:"A newer addition at Starr and High with an owner-baker turning out scratch pastries alongside a short, well-composed drink list. The empanadas and scones draw as much attention as the espresso."},
+{id:"mission-coffee",name:"Mission Coffee Co.",neighborhood:"Short North",area:"shortnorth",address:"11 Price Ave, Columbus, OH 43201",lat:39.9806,lng:-83.0046,rating:4.6,price:1,hours:"Mon–Fri 7a–6p · Sat–Sun 8a–6p",phone:"",tags:["Small & cozy","Dog friendly"],blurb:"A tucked-away, garage-door storefront a block off High Street with a short menu executed with real precision — the cortados in particular get repeat mentions from regulars."},
+{id:"roaming-goat",name:"Roaming Goat Coffee",neighborhood:"Short North",area:"shortnorth",address:"849 N High St, Columbus, OH 43215",lat:39.9797,lng:-83.0044,rating:4.4,price:1,hours:"Mon–Fri 7a–6p · Sat–Sun 8a–6p",phone:"(614) 294-2489",tags:["Bar seating","Street views"],blurb:"One of Short North's longtime standbys, with tall windows looking out over High Street and creative seasonal flavors like blueberry basil worked into the espresso menu."},
+{id:"ravellos",name:"Ravello's Coffee",neighborhood:"Short North",area:"shortnorth",address:"883 1/2 N 4th St, Columbus, OH 43201",lat:39.9811,lng:-82.9989,rating:4.8,price:1,hours:"Mon–Fri 7a–2p · Sat 7:30a–1p · Closed Sun",phone:"(614) 929-7181",tags:["Family owned","Menu changes monthly"],blurb:"A family-run counter inside The Daily Bar with a drink menu that rotates monthly and a devoted following for its house-made caramel syrup. Small space, big flavor range."},
+{id:"staufs-northmarket",name:"Stauf's Coffee Roasters – North Market",neighborhood:"Short North",area:"shortnorth",address:"North Market, 59 Spruce St, Columbus, OH 43215",lat:39.9719,lng:-83.0043,rating:4.0,price:1,hours:"Mon 10a–5p · Tue–Sat 9a–7p · Sun 10a–5p",phone:"(614) 456-7685",tags:["Food hall stall","Roastery"],blurb:"Stauf's outpost inside the historic North Market food hall — a fast, grab-and-go stop for cold brew and whole beans while you work your way around the market's other stalls."},
+{id:"fox-shortnorth",name:"Fox in the Snow Cafe",neighborhood:"Short North",area:"shortnorth",address:"1031 N 4th St, Columbus, OH 43201",lat:39.9842,lng:-82.9993,rating:4.7,price:2,hours:"Mon–Fri 7a–3p · Sat–Sun 8a–3p",phone:"(614) 826-0007",tags:["Pastries","Cinnamon rolls","Often busy"],blurb:"The bakery-cafe that Columbus transplants tend to bring up first. Cinnamon rolls, galettes, and a well-loved egg sandwich draw lines out the door most mornings — worth the wait."},
+{id:"bada-italianvillage",name:"Bada Bean Bada Booze – Italian Village",neighborhood:"Short North",area:"shortnorth",address:"231 E 1st Ave, Columbus, OH 43215",lat:39.9805,lng:-82.9979,rating:4.4,price:2,hours:"Mon–Sat 7a–10p · Sun 7a–4p",phone:"(614) 318-1296",tags:["Coffee by day, bar by night","Free parking lot"],blurb:"Coffee shop until the afternoon, wine-and-cocktail bar after — with an easy-to-find parking lot attached. The Saturday Morning Latte (think fruity-cereal milk) has a cult following."},
+
+// GERMAN VILLAGE / MERION VILLAGE / SCHUMACHER PLACE
+{id:"staufs-germanvillage",name:"Stauf's Coffee Roasters – German Village",neighborhood:"German Village",area:"germanvillage",address:"627 S 3rd St, Columbus, OH 43206",lat:39.9496,lng:-82.9957,rating:4.6,price:1,hours:"Mon–Fri 6:30a–5p · Sat–Sun 7a–6p",phone:"(614) 221-1563",tags:["Roastery","Near The Book Loft","Patio"],blurb:"Stauf's original German Village roastery, steps from The Book Loft, with a back patio that fills up fast on weekends. A dependable pour and one of the neighborhood's most recognizable coffee names."},
+{id:"gv-coffee-shop",name:"German Village Coffee Shop",neighborhood:"German Village",area:"germanvillage",address:"193 Thurman Ave, Columbus, OH 43206",lat:39.9395,lng:-82.9909,rating:4.7,price:2,hours:"Mon–Sat 7a–2p · Sun 8a–2p",phone:"",tags:["Diner","Bottomless coffee","No-frills"],blurb:"Less a coffee shop than a full breakfast diner, with an open cook line, endless refills, and a room that hasn't chased any trends in decades. Come for the eggs and stay for the coffee."},
+{id:"fox-germanvillage",name:"Fox In The Snow Cafe – German Village",neighborhood:"German Village",area:"germanvillage",address:"210 Thurman Ave, Columbus, OH 43206",lat:39.9398,lng:-82.9904,rating:4.6,price:2,hours:"Mon–Fri 7a–3p · Sat–Sun 8a–3p",phone:"(614) 826-0007",tags:["Pastries","Industrial decor"],blurb:"The German Village outpost of the Fox in the Snow bakery family, a block from Schiller Park, in a bright, industrial-leaning room built around a big pastry case."},
+{id:"winans-germanvillage",name:"Winans Coffee & Chocolate",neighborhood:"German Village",area:"germanvillage",address:"897 S 3rd St, Columbus, OH 43206",lat:39.9441,lng:-82.9945,rating:4.7,price:2,hours:"Daily 7a–8p",phone:"(614) 445-6464",tags:["Chocolatier","Affogato"],blurb:"Part coffee bar, part chocolate shop, with hand-made confections in the case next to the espresso machine. The affogato — espresso poured over vanilla with caramel — is the move."},
+{id:"chocolate-cafe-express",name:"Chocolate Café Express",neighborhood:"German Village",area:"germanvillage",address:"730 S High St, Columbus, OH 43206",lat:39.9472,lng:-82.9975,rating:4.7,price:2,hours:"Daily 8a–3p",phone:"(614) 947-0032",tags:["Grilled cheese","Sandwiches"],blurb:"A South High Street favorite for its egg-bacon-avocado wrap and grilled cheese as much as its coffee — a good stop for a full brunch rather than a quick espresso shot."},
+{id:"kape-coffee",name:"Kape Coffee",neighborhood:"German Village",area:"germanvillage",address:"495 S 4th St (inside Mizu No Kaori), Columbus, OH 43206",lat:39.9525,lng:-82.9946,rating:4.9,price:1,hours:"Tue–Sat 8a–2p · Closed Sun–Mon",phone:"",tags:["Filipino coffee","Pop-up inside gelato shop"],blurb:"A Filipino coffee pop-up operating out of a gelato shop, known for ube lattes, black sesame drinks, and a buko pandan latte that regulars specifically drive across town for."},
+
+// FRANKLINTON
+{id:"one-line-franklinton",name:"One Line Coffee – Franklinton",neighborhood:"Franklinton",area:"franklinton",address:"471 W Rich St, Columbus, OH 43215",lat:39.9559,lng:-83.0123,rating:4.6,price:1,hours:"Mon–Thu 7a–7p · Fri–Sat 8a–7p · Sun 8a–7p",phone:"(614) 929-5877",tags:["Wine & beer","Gluten-free options","Art scene"],blurb:"One Line's Franklinton location leans into the neighborhood's gallery-district energy — comfy chairs, an easygoing pace, and a bar list of wine and beer alongside the espresso menu."},
+{id:"roosevelt-gravity",name:"The Roosevelt Coffeehouse at Gravity",neighborhood:"Franklinton",area:"franklinton",address:"462 W Broad St, Columbus, OH 43215",lat:39.9609,lng:-83.013,rating:4.8,price:1,hours:"Mon–Fri 7a–2p · Sat–Sun 8a–1p",phone:"(614) 315-5696",tags:["Bright & modern","Near river"],blurb:"A light-filled outpost inside the Gravity development just across the Scioto from downtown, with a straightforward espresso menu and some of the more comfortable seating on this list."},
+{id:"callin-your-bluff",name:"Callin' Your Bluff Coffee",neighborhood:"Franklinton",area:"franklinton",address:"458 W Chapel St, Columbus, OH 43215",lat:39.9581,lng:-83.0123,rating:4.9,price:1,hours:"Fri–Sun 8a–1p · Closed Mon–Thu",phone:"",tags:["Weekend only","Rotating specials","Local bakery collabs"],blurb:"Open only on weekends, with a new themed special every week and rotating guest bakers behind the counter. Lines form early, but the shop has built a genuine following on creativity alone."},
+
+// OLDE TOWNE EAST / NEAR EAST SIDE / KING-LINCOLN
+{id:"bottoms-up",name:"Bottoms Up Coffee",neighborhood:"Olde Towne East",area:"oldetowneeast",address:"350 Mt Vernon Ave, Columbus, OH 43215",lat:39.9694,lng:-82.9922,rating:4.7,price:1,hours:"Mon–Wed 7:30a–3p · Thu–Fri 7:30a–3p & 6p–10p · Sat 8a–3p · Closed Sun",phone:"(614) 662-2212",tags:["King-Lincoln District","Evening hours"],blurb:"A King-Lincoln District shop with a playful drink menu — including a banana latte and a coffee served under a cloud of cold foam — and evening hours a few nights a week that most cafes on this list don't offer."},
+{id:"upper-cup",name:"Upper Cup Coffee",neighborhood:"Olde Towne East",area:"oldetowneeast",address:"79 Parsons Ave, Columbus, OH 43215",lat:39.9626,lng:-82.9819,rating:4.7,price:1,hours:"Mon–Fri 7a–5p · Sat–Sun 8a–5p",phone:"(614) 220-0206",tags:["Sandwiches","Neighborhood favorite"],blurb:"A cozy, art-lined neighborhood shop in Discovery District with a small but mighty sandwich menu — the grilled cheese and egg sandwich get as much love as the espresso."},
+{id:"light-meeting-house",name:"The Light Meeting House",neighborhood:"Olde Towne East",area:"oldetowneeast",address:"1485 Oak St, Columbus, OH 43205",lat:39.9623,lng:-82.9604,rating:5.0,price:1,hours:"Tue–Sun 7a–3p · Closed Mon",phone:"",tags:["Community focused","Plant swap","Patio"],blurb:"A newer, owner-run shop that treats every customer like a regular from day one, with a big flavor lineup, a patio plant swap, and a warmth that comes up in nearly every mention of the place."},
+{id:"gs-shepard-springs",name:"G's Shepard Springs Café",neighborhood:"Olde Towne East",area:"oldetowneeast",address:"900 Sunbury Rd, Columbus, OH 43219",lat:39.9867,lng:-82.9459,rating:4.9,price:2,hours:"Mon 7:30a–4p · Tue–Wed 7:30a–5p · Thu 7:30a–5p · Fri 7:30a–4p · Sat 8a–4p · Sun 8a–12p",phone:"(614) 353-1915",tags:["Jazz themed","Breakfast & lunch","Live music"],blurb:"A jazz-themed breakfast-and-coffee spot on the near east side with live music some mornings and a menu of hearty plates — the chorizo cheese grits come up again and again."},
+
+// UNIVERSITY DISTRICT / OSU CAMPUS
+{id:"kafe-kerouac",name:"Kafe Kerouac",neighborhood:"University District",area:"university",address:"2250 N High St, Columbus, OH 43201",lat:40.0082,lng:-83.0094,rating:4.6,price:1,hours:"Mon–Thu 8a–12a · Fri 8a–1a · Sat 10a–1a · Sun 10a–10p",phone:"(614) 299-2672",tags:["Bar + records","Open mic","Late night"],blurb:"Equal parts coffee shop, bar, and record store, with open-mic poetry and music nights and a late-night pace that few campus-area cafes match. A longtime magnet for OSU's literary and music crowd."},
+{id:"emmetts",name:"Emmett's Cafe",neighborhood:"University District",area:"university",address:"2571 Neil Ave, Columbus, OH 43202",lat:40.0145,lng:-83.0139,rating:4.5,price:2,hours:"Mon–Fri 7a–2p · Sat–Sun 8a–3p",phone:"(614) 670-7702",tags:["Former schoolhouse","Brunch","Open-air"],blurb:"Set in a converted elementary school near OSU, with an airy open-air layout and a brunch menu (breakfast burritos, grain bowls) substantial enough to be the main event, coffee included."},
+{id:"mission-campus",name:"Mission Coffee Campus",neighborhood:"University District",area:"university",address:"125 E Woodruff Ave, Columbus, OH 43201",lat:40.0038,lng:-83.0053,rating:4.9,price:1,hours:"Daily 7a–6p",phone:"",tags:["New","Bagels","Parking available"],blurb:"Mission Coffee's newer campus-adjacent location, a block east of High Street, built around sourdough bagel sandwiches and the same tight espresso program as the Short North original."},
+{id:"connecting-grounds",name:"Connecting Grounds",neighborhood:"University District",area:"university",address:"160 W Woodruff Ave, Columbus, OH 43210",lat:40.0049,lng:-83.0132,rating:4.1,price:1,hours:"Mon–Fri 7a–7p · Sat–Sun 9a–5p",phone:"(614) 247-8279",tags:["On campus","Convenience store"],blurb:"A campus convenience-store-and-cafe combo — big windows, oversized chairs, and the kind of grab-a-coffee-between-classes convenience that keeps it busy all quarter long."},
+{id:"staufs-neilave",name:"Stauf's Coffee",neighborhood:"University District",area:"university",address:"1334 Neil Ave, Columbus, OH 43201",lat:40.0887,lng:-83.013,rating:4.6,price:2,hours:"Mon–Fri 6:30a–4p · Sat 7a–4p · Sun 8a–4p",phone:"(614) 928-3993",tags:["Converted church","Stained glass"],blurb:"Housed inside a former church near campus, complete with stained glass and soaring ceilings — a striking room to post up in even if the seating layout takes a bit of hunting."},
+{id:"terra-byte",name:"Terra Byte Café",neighborhood:"University District",area:"university",address:"175 W 18th Ave (18th Ave Library), Columbus, OH 43210",lat:40.0017,lng:-83.0133,rating:4.2,price:1,hours:"Mon–Fri 8a–8p · Sat 9a–6p · Sun 9a–8p",phone:"(614) 247-8211",tags:["Inside library","Quick bites"],blurb:"A functional stop inside OSU's 18th Avenue Library for students needing caffeine between study sessions — smoothies, lattes, and grab-and-go bites, nothing fussy."},
+
+// CLINTONVILLE
+{id:"two-tigers",name:"Two Tigers Coffee",neighborhood:"Clintonville",area:"clintonville",address:"3341 N High St, Columbus, OH 43202",lat:40.0303,lng:-83.0157,rating:5.0,price:1,hours:"Mon–Fri 7a–2p · Sat–Sun 8a–3p",phone:"",tags:["Tiny counter","Manual lever espresso","Sourced beans"],blurb:"A closet-sized counter that regularly turns up on best-in-Columbus lists. Espresso is pulled on a manual lever machine, and the bean sourcing gets as much attention as the pour itself."},
+{id:"global-gallery",name:"Global Gallery Coffee Shop",neighborhood:"Clintonville",area:"clintonville",address:"3535 N High St, Columbus, OH 43214",lat:40.0342,lng:-83.0168,rating:4.7,price:1,hours:"Mon–Thu 7a–7p · Fri–Sat 8a–8p · Sun 8a–7p",phone:"(614) 262-5535",tags:["Fair trade","Nonprofit","Gift shop"],blurb:"Run by a nonprofit selling fair-trade coffee and handmade goods from artisans around the world, with a bagel-calzone ('bagel bomb') that's become a minor neighborhood legend."},
+{id:"galaxy-coffee",name:"The Galaxy Coffee",neighborhood:"Clintonville",area:"clintonville",address:"3264 N High St, Columbus, OH 43202",lat:40.0288,lng:-83.0147,rating:5.0,price:1,hours:"Mon–Fri 7a–3p · Sat–Sun 8a–3p",phone:"(614) 300-0132",tags:["Community minded","House syrups","No milk upcharge"],blurb:"A small, values-driven shop that makes its own syrups and doesn't charge extra for milk alternatives — the kind of neighborhood spot that inspires genuine loyalty from regulars."},
+{id:"fox-clintonville",name:"Fox in the Snow Cafe – Clintonville",neighborhood:"Clintonville",area:"clintonville",address:"4203 N High St, Columbus, OH 43214",lat:40.0478,lng:-83.0205,rating:4.4,price:2,hours:"Mon–Fri 7a–3p · Sat–Sun 8a–3p",phone:"",tags:["Big parking lot","Patio"],blurb:"The northernmost Fox in the Snow location, set in a former Hot Chicken Takeover space with a generous parking lot — a welcome convenience along this stretch of High Street."},
+{id:"cup-o-joe",name:"Cup O Joe Coffee House",neighborhood:"Clintonville",area:"clintonville",address:"2990 N High St, Columbus, OH 43202",lat:40.0232,lng:-83.0134,rating:4.5,price:1,hours:"Mon–Fri 6:30a–5p · Sat–Sun 7a–6p",phone:"(614) 447-7563",tags:["Local roaster","Outdoor seating"],blurb:"A Clintonville staple with a deep bean selection and a small VHS-tape display that gives the room some retro character. Outdoor seating makes it a solid warm-weather stop."},
+{id:"yeah-me-too",name:"Yeah, Me Too coffee",neighborhood:"Clintonville",area:"clintonville",address:"3005 Indianola Ave, Columbus, OH 43202",lat:40.025,lng:-83.0018,rating:4.8,price:1,hours:"Sat 8a–4p only · Closed Mon–Fri & Sun",phone:"",tags:["Saturday only","Cash only","No frills"],blurb:"Open one day a week, cash only, and unapologetically simple — just very good brewed coffee and whole beans, sold by a one-man operation that Clintonville has quietly loved for years."},
+{id:"dough-mama",name:"Dough Mama Clintonville",neighborhood:"Clintonville",area:"clintonville",address:"3335 N High St, Columbus, OH 43202",lat:40.0302,lng:-83.0157,rating:4.6,price:2,hours:"Daily 8a–3p",phone:"(614) 261-2562",tags:["Brunch","Biscuits","Local roaster (Thunderkiss)"],blurb:"A brunch-forward bakery-cafe built around cheddar-scallion biscuits, pouring Thunderkiss Coffee with bottomless cups. The back patio is one of the nicer seasonal seats in Clintonville."},
+{id:"casa-cacao",name:"casa cacao",neighborhood:"Clintonville",area:"clintonville",address:"367 E Hudson St, Columbus, OH 43202",lat:40.0151,lng:-83.0009,rating:4.9,price:2,hours:"Mon–Thu 8a–8p · Fri–Sat 8a–10p · Sun 8a–8p",phone:"",tags:["Kava & kombucha","Dog friendly","Large patio"],blurb:"A newer arrival with an unusually broad menu — coffee, kava, and kombucha alongside a large dog-friendly patio near food trucks. A welcome new gathering spot for the neighborhood."},
+
+// GRANDVIEW HEIGHTS / MARBLE CLIFF / FIFTH BY NORTHWEST
+{id:"moonbird",name:"Moonbird Coffee Co.",neighborhood:"Grandview Heights",area:"grandview",address:"1400 Holly Ave, Columbus, OH 43212",lat:39.9877,lng:-83.0331,rating:5.0,price:1,hours:"Tue–Thu 7a–2p · Fri 7a–12p · Closed Sat–Mon",phone:"",tags:["Small batch","Seasonal matcha"],blurb:"A small, design-forward shop known for its matcha program as much as its espresso — the White Witch latte gets called out by name more than almost any drink on this list."},
+{id:"grandview-grind",name:"Grandview Grind",neighborhood:"Grandview Heights",area:"grandview",address:"1423 Grandview Ave, Columbus, OH 43212",lat:39.9869,lng:-83.0451,rating:4.6,price:1,hours:"Mon–Thu 6a–8p · Fri 6a–6p · Sat–Sun 7a–5p",phone:"(614) 485-9005",tags:["Local art","Seasonal drinks"],blurb:"A friendly neighborhood counter with rotating local art on the walls and seasonal specials that lean spicier than sweet — the chai in particular gets singled out by regulars."},
+{id:"staufs-grandview",name:"Stauf's Coffee Roasters – Grandview",neighborhood:"Grandview Heights",area:"grandview",address:"1277 Grandview Ave, Columbus, OH 43212",lat:39.9838,lng:-83.0451,rating:4.6,price:2,hours:"Mon–Fri 6:30a–5p (Fri to 6p) · Sat 7a–6p · Sun 8a–5p",phone:"(614) 486-4861",tags:["Community hub","Bakery","Busy weekends"],blurb:"The Grandview branch of Stauf's is more community hub than quiet cafe — expect a full room on weekends, a wide bean selection, and blueberry muffins that regulars swear by."},
+{id:"bada-grandview",name:"Bada Bean Bada Booze – Grandview",neighborhood:"Grandview Heights",area:"grandview",address:"710 Grandview Xing Wy, Columbus, OH 43215",lat:39.9728,lng:-83.0402,rating:4.3,price:1,hours:"Daily 7a–3p",phone:"(614) 499-8016",tags:["Vegan options","Cereal-milk coffee"],blurb:"The Grandview location of this small local chain, best known for its cereal-milk-inspired Saturday Morning Latte and a solid lineup of vegan pastries and drinks."},
+{id:"pink-pistachio",name:"Pink Pistachio Cafe",neighborhood:"Grandview Heights",area:"grandview",address:"1072 Dublin Rd, Columbus, OH 43215",lat:39.9727,lng:-83.0442,rating:4.8,price:2,hours:"Daily 9a–9p",phone:"(614) 372-5300",tags:["Full brunch menu","Halal","Photogenic"],blurb:"More of a full brunch restaurant than a quick coffee stop, with an energetic room, halal menu, and drinks like a cotton-candy frappe alongside the standard espresso lineup."},
+
+// BEXLEY / EASTMOOR
+{id:"bexley-coffee-co",name:"Bexley Coffee Co.",neighborhood:"Bexley",area:"bexley",address:"492 N Cassady Ave, Columbus, OH 43209",lat:39.9806,lng:-82.9316,rating:5.0,price:1,hours:"Mon–Fri 7a–3p · Sun 8a–3p · Closed Sat",phone:"",tags:["New","Eco-friendly cups"],blurb:"A welcome newer addition to Bexley, with compostable cups and a strong emphasis on fresh, whole ingredients — the ground cinnamon in seasonal drinks gets specifically noted by fans."},
+{id:"kitties-cakes",name:"Kittie's Cakes",neighborhood:"Bexley",area:"bexley",address:"2424 E Main St, Bexley, OH 43209",lat:39.9572,lng:-82.9342,rating:4.4,price:2,hours:"Daily 7a–4p",phone:"(614) 929-5000",tags:["Bakery","Connected to bookstore"],blurb:"A bakery-cafe that opens straight into the bookstore next door, making it an easy coffee-and-browse combo. Custom cakes are the specialty, but the everyday pastry case holds its own too."},
+
+// UPPER ARLINGTON
+{id:"bitty-beaus",name:"Bitty & Beau's Coffee",neighborhood:"Upper Arlington",area:"upperarlington",address:"3110 Kingsdale Center, Upper Arlington, OH 43221",lat:40.0204,lng:-83.0596,rating:4.9,price:1,hours:"Daily 8a–5p",phone:"(614) 372-5276",tags:["Inclusive employer","Waffles","Spacious"],blurb:"Part of a national chain built around employing people with disabilities, with a spacious, industrial-chic room, a full food menu (chicken and waffles included), and a genuinely warm staff."},
+{id:"crimson-cup-ua",name:"Crimson Cup Coffee House",neighborhood:"Upper Arlington",area:"upperarlington",address:"2468 Northwest Blvd, Upper Arlington, OH 43221",lat:40.007,lng:-83.0577,rating:4.6,price:1,hours:"Mon–Sat 6a–7p · Sun 7a–7p",phone:"(614) 641-7020",tags:["Local roaster","Fireplace","Study spot"],blurb:"A branch of the well-known Columbus-based Crimson Cup roasting company, with a fireplace, sofa seating, and a rose-chai syrup that shows up seasonally and disappears fast."},
+{id:"colins-coffee",name:"Colin's Coffee",neighborhood:"Upper Arlington",area:"upperarlington",address:"2812 Fishinger Rd, Upper Arlington, OH 43221",lat:40.0308,lng:-83.0911,rating:4.6,price:1,hours:"Mon–Sat 7a–12p · Sun 8a–12p",phone:"(614) 668-4380",tags:["Cars & Coffee meetup","Owner-run"],blurb:"A morning-only, owner-run shop that doubles as an informal Friday Cars & Coffee meetup spot — regulars and the shop's owner are on a first-name basis."},
+
+// WORTHINGTON / LINWORTH
+{id:"koffee-paradise",name:"Koffee Paradise Linworth",neighborhood:"Worthington",area:"worthington",address:"2285 W Dublin-Granville Rd, Worthington, OH 43085",lat:40.0896,lng:-83.0513,rating:4.9,price:1,hours:"Daily 7a–7p",phone:"(220) 228-1630",tags:["Filipino coffee","Ube","Cold foam clouds"],blurb:"The Linworth branch of a small Filipino-owned local chain known for ube lattes and flavored cold-foam 'clouds.' The tiramisu latte is the most-ordered drink by a wide margin."},
+{id:"kitties-worthington",name:"Kittie's Worthington",neighborhood:"Worthington",area:"worthington",address:"693 N High St, Worthington, OH 43085",lat:40.0879,lng:-83.0184,rating:4.5,price:1,hours:"Daily 7a–4p",phone:"(614) 992-2899",tags:["Gift shop attached","Historic Worthington"],blurb:"Set in Worthington's historic downtown with an attached gift shop and a bohemian, art-filled interior. The walnut latte and seasonal quiche are the two most-recommended orders."},
+
+// WESTERVILLE
+{id:"begin-cafe",name:"Begin Cafe",neighborhood:"Westerville",area:"westerville",address:"8 E Main St, Westerville, OH 43081",lat:40.1269,lng:-82.9316,rating:4.7,price:2,hours:"Tue–Sat 8a–2p · Closed Sun–Mon",phone:"(614) 714-6980",tags:["Bright interior","Avocado toast"],blurb:"A bright, plant-filled corner shop in uptown Westerville with a fast-moving counter and a seasonal-latte program that changes often enough to keep regulars guessing."},
+{id:"java-central",name:"Java Central Café and Roaster",neighborhood:"Westerville",area:"westerville",address:"20 S State St, Westerville, OH 43081",lat:40.1254,lng:-82.931,rating:4.6,price:2,hours:"Mon–Thu 7a–8p · Fri–Sat 7a–10p · Sun 7a–7p",phone:"(614) 839-0698",tags:["Roastery","Live music","Community pantry"],blurb:"A community-minded roastery with live music nights, a free-food shelf for anyone who needs it, and multiple rooms of seating that make it an easy place to settle in for hours."},
+{id:"espresso-air",name:"Espresso Air Coffee",neighborhood:"Westerville",area:"westerville",address:"25 N State St, Westerville, OH 43081",lat:40.1266,lng:-82.932,rating:4.8,price:1,hours:"Mon–Fri 7a–5p · Sat 8a–5p · Sun 9a–5p",phone:"(614) 392-2944",tags:["Tiny corner shop","Aviation theme"],blurb:"A closet-sized corner shop with an aviation-themed menu and a strawberry cheesecake latte that comes up unprompted in nearly every review. Limited seating, so plan on takeaway."},
+{id:"birdie-books",name:"Birdie Books Cafe",neighborhood:"Westerville",area:"westerville",address:"74 N State St, Westerville, OH 43081",lat:40.1279,lng:-82.9321,rating:4.9,price:1,hours:"Mon–Thu 8a–8p · Fri–Sat 8a–9p · Sun 8a–8p",phone:"(614) 942-6005",tags:["Inside a bookstore","No-phone policy","Gluten-free options"],blurb:"A small cafe built into the back of an independent bookstore, with a gentle no-laptop, low-phone-use culture that makes it a genuine reading room rather than a coworking space."},
+
+// DUBLIN
+{id:"fox-dublin",name:"Fox in the Snow Cafe – Dublin",neighborhood:"Dublin",area:"dublin",address:"38 W Bridge St, Dublin, OH 43017",lat:40.0998,lng:-83.1149,rating:4.6,price:2,hours:"Mon–Fri 7a–3p · Sat–Sun 8a–3p",phone:"(614) 826-0007",tags:["Historic Dublin","Efficient line"],blurb:"The Historic Dublin outpost of the Fox in the Snow family, in a building that keeps a long line moving surprisingly fast. Same pastry case, same cinnamon rolls, new neighborhood."},
+{id:"qamaria",name:"Qamaria Yemeni Coffee Co.",neighborhood:"Dublin",area:"dublin",address:"6181 Sawmill Rd B, Dublin, OH 43017",lat:40.0934,lng:-83.0924,rating:4.2,price:2,hours:"Open 24 hours, daily",phone:"(614) 389-0135",tags:["24 hours","Yemeni coffee","Honeycomb pastry"],blurb:"A 24-hour Yemeni coffee shop with cardamom-and-cinnamon lattes and a honeycomb pastry that regularly sells out. One of the only true any-hour coffee stops on this whole list."},
+{id:"maison-skalli",name:"Maison Skalli",neighborhood:"Dublin",area:"dublin",address:"2746 Festival Ln, Dublin, OH 43017",lat:40.0934,lng:-83.0897,rating:4.8,price:2,hours:"Mon–Thu 8a–9p · Fri–Sat 8a–10p · Sun 8a–9p",phone:"(614) 376-0155",tags:["French-Moroccan bakery","Pistachio croissant"],blurb:"A French-Moroccan bakery-cafe in Bridge Park with an outsized pistachio croissant that's become the thing people specifically drive to Dublin for, alongside a signature pistachio latte."},
+];
+
+
+
+// ---------- Neighborhood metadata (order = the Line, west/north to south) ----------
+const NEIGHBORHOODS = [
+  {area:"dublin", name:"Dublin", color:"#5C2418"},
+  {area:"worthington", name:"Worthington", color:"#A6491F"},
+  {area:"westerville", name:"Westerville", color:"#AD7F22"},
+  {area:"upperarlington", name:"Upper Arlington", color:"#6B4A9E"},
+  {area:"clintonville", name:"Clintonville", color:"#2F6B4F"},
+  {area:"grandview", name:"Grandview Heights", color:"#1F6B6B"},
+  {area:"university", name:"University District", color:"#B0392F"},
+  {area:"shortnorth", name:"Short North", color:"#C2703D"},
+  {area:"downtown", name:"Downtown", color:"#26160E"},
+  {area:"franklinton", name:"Franklinton", color:"#3D6B8A"},
+  {area:"germanvillage", name:"German Village", color:"#8A5A2A"},
+  {area:"oldetowneeast", name:"Olde Towne East", color:"#7A8C3A"},
+  {area:"bexley", name:"Bexley", color:"#9E4E6B"},
+];
+const NB_BY_AREA = Object.fromEntries(NEIGHBORHOODS.map(n=>[n.area,n]));
+const CAFE_BY_ID = Object.fromEntries(CAFES.map(c=>[c.id,c]));
+
+// ---------- Router ----------
+let currentRoute = "home";
+let activeChip = "all";
+
+function go(route, param){
+  currentRoute = route;
+  document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+  document.getElementById("view-"+route).classList.add("active");
+  document.querySelectorAll("nav.main button").forEach(b=>b.classList.toggle("active", b.dataset.route===route));
+  document.getElementById("mainNav").classList.remove("open");
+  window.scrollTo({top:0, behavior:"instant" in window ? "instant":"auto"});
+  if(route==="cafe" && param){ renderCafeDetail(param); }
+  if(route==="directory" && param){ activeChip = param; renderChips(); renderDirectory(); }
+  if(route==="map"){
+    if(!leafletCityMap){ renderCityMap(); }
+    else{ setTimeout(()=>leafletCityMap.invalidateSize(), 50); }
+  }
+  location.hash = route + (param? "/"+param : "");
+}
+
+function openCafe(id){ go("cafe", id); }
+function openDirectoryFiltered(area){ go("directory", area); }
+
+let lastSurprise = null;
+function surpriseMe(){
+  document.body.style.cursor = "wait";
+  const btn = document.querySelector(".foot-start");
+  const originalLabel = btn ? btn.textContent : null;
+  if(btn){ btn.textContent = "🎲 PICKING…"; btn.disabled = true; }
+  setTimeout(()=>{
+    let pick = CAFES[Math.floor(Math.random() * CAFES.length)];
+    if(CAFES.length > 1){
+      while(pick.id === lastSurprise){ pick = CAFES[Math.floor(Math.random() * CAFES.length)]; }
+    }
+    lastSurprise = pick.id;
+    document.body.style.cursor = "";
+    if(btn){ btn.textContent = originalLabel; btn.disabled = false; }
+    openCafe(pick.id);
+  }, 500);
+}
+
+window.addEventListener("hashchange", ()=>{
+  const parts = location.hash.replace("#","").split("/").filter(Boolean);
+  if(!parts.length) return;
+  go(parts[0], parts[1]);
+});
+
+// ---------- Home: stats ----------
+function renderStats(){
+  const el = document.getElementById("statsRow");
+  const total = CAFES.length;
+  const nbhds = NEIGHBORHOODS.length;
+  const roasteries = CAFES.filter(c=>c.tags.some(t=>/roaster/i.test(t))).length;
+  const avgRating = (CAFES.reduce((s,c)=>s+c.rating,0)/total).toFixed(1);
+  el.innerHTML = `
+    <div class="stat"><b>${total}</b><span>Cafés listed</span></div>
+    <div class="stat"><b>${nbhds}</b><span>Neighborhoods</span></div>
+    <div class="stat"><b>${roasteries}</b><span>Roast their own</span></div>
+    <div class="stat"><b>${avgRating}</b><span>Avg. public rating</span></div>
+  `;
+}
+
+// ---------- Home: featured ----------
+function renderFeatured(){
+  const featuredIds = ["fox-shortnorth","two-tigers","black-kahawa","staufs-germanvillage","the-light-meeting-house","moonbird"];
+  // pick 6 solid, varied picks across neighborhoods regardless of id typos
+  const picks = CAFES.filter(c=>["fox-shortnorth","two-tigers","black-kahawa","staufs-germanvillage","light-meeting-house","moonbird"].includes(c.id));
+  const el = document.getElementById("featuredGrid");
+  el.innerHTML = picks.map(cafeCardHTML).join("");
+}
+
+const TB_CYCLE = ["bg-red","bg-teal","bg-gold"];
+function tbClass(seed){
+  let h = 0;
+  for(let i=0;i<seed.length;i++){ h = (h*31 + seed.charCodeAt(i)) % 997; }
+  return TB_CYCLE[h % TB_CYCLE.length];
+}
+
+function cafeCardHTML(c){
+  const tags = c.tags.slice(0,3).map(t=>`<span class="tag">${t}</span>`).join("");
+  const tb = tbClass(c.id);
+  return `<button class="cafe-card" onclick="openCafe('${c.id}')">
+    <div class="cc-tb ${tb}">
+      <span>${c.name}</span>
+      <span class="cc-dots"><span></span><span></span></span>
+    </div>
+    <div class="cc-body">
+      <div class="cafe-card-top">
+        <div class="cnbhd">${c.neighborhood}</div>
+        <div class="crating">★ ${c.rating.toFixed(1)}</div>
+      </div>
+      <div class="cname">${c.name}</div>
+      <div class="cblurb">${c.blurb.slice(0,120)}${c.blurb.length>120?'…':''}</div>
+      <div class="ctags">${tags}</div>
+    </div>
+  </button>`;
+}
+
+// ---------- Home: neighborhood grid ----------
+function renderNbhdGrid(){
+  const el = document.getElementById("nbhdGrid");
+  el.innerHTML = NEIGHBORHOODS.map(n=>{
+    const count = CAFES.filter(c=>c.area===n.area).length;
+    const tb = tbClass(n.area);
+    return `<button class="nbhd-card" onclick="openDirectoryFiltered('${n.area}')">
+      <div class="nb-top ${tb}">
+        <span class="tb-icon" style="width:10px;height:10px;"></span>
+        <span class="nb-name">${n.name}</span>
+      </div>
+      <div class="nb-count">${count} café${count===1?'':'s'}</div>
+    </button>`;
+  }).join("");
+}
+
+// ---------- Home: The Line SVG ----------
+function renderLineMap(){
+  const svg = document.getElementById("lineMapSvg");
+  const n = NEIGHBORHOODS.length;
+  const marginX = 70, width = 1200, topY = 110, botY = 220;
+  const stepX = (width - marginX*2) / (n-1);
+  const pts = NEIGHBORHOODS.map((nb,i)=>{
+    const x = marginX + i*stepX;
+    const y = (i % 2 === 0) ? topY : botY;
+    return {...nb, x, y, i};
+  });
+
+  // build elbowed path (subway-style): horizontal-ish with diagonal transitions
+  let d = `M ${pts[0].x} ${pts[0].y}`;
+  for(let i=1;i<pts.length;i++){
+    const prev = pts[i-1], cur = pts[i];
+    const midX = (prev.x + cur.x)/2;
+    d += ` L ${midX-18} ${prev.y} L ${midX+18} ${cur.y} L ${cur.x} ${cur.y}`;
+  }
+
+  let svgContent = `<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>`;
+
+  pts.forEach(p=>{
+    const count = CAFES.filter(c=>c.area===p.area).length;
+    const r = 7 + Math.min(count,10)*0.6;
+    const labelY = p.y === topY ? p.y - 22 : p.y + 34;
+    const countY = p.y === topY ? p.y - 8 : p.y + 48;
+    svgContent += `
+      <g class="line-stop-g" onclick="openDirectoryFiltered('${p.area}')">
+        <circle class="line-stop-dot" cx="${p.x}" cy="${p.y}" r="${r}" fill="var(--win-body2)" stroke="var(--ink)" stroke-width="3"/>
+        <circle cx="${p.x}" cy="${p.y}" r="3" fill="var(--ink)"/>
+        <text class="line-stop-label" x="${p.x}" y="${labelY}" text-anchor="middle">${p.name}</text>
+        <text class="line-stop-count" x="${p.x}" y="${countY}" text-anchor="middle">${count} stop${count===1?'':'s'}</text>
+      </g>`;
+  });
+
+  svg.innerHTML = svgContent;
+}
+
+// ---------- Directory ----------
+function renderChips(){
+  const el = document.getElementById("chipRow");
+  const chips = [{area:"all", name:"All neighborhoods"}, ...NEIGHBORHOODS];
+  el.innerHTML = chips.map(c=>{
+    const count = c.area==="all" ? CAFES.length : CAFES.filter(x=>x.area===c.area).length;
+    return `<button class="chip ${activeChip===c.area?'active':''}" onclick="setChip('${c.area}')">${c.name} <span class="mono">(${count})</span></button>`;
+  }).join("");
+}
+function setChip(area){ activeChip = area; renderChips(); renderDirectory(); }
+
+function renderDirectory(){
+  const q = (document.getElementById("searchInput").value || "").toLowerCase().trim();
+  let filtered = CAFES.filter(c=>{
+    const matchesArea = activeChip==="all" || c.area===activeChip;
+    if(!matchesArea) return false;
+    if(!q) return true;
+    const hay = (c.name+" "+c.neighborhood+" "+c.blurb+" "+c.tags.join(" ")).toLowerCase();
+    return hay.includes(q);
+  });
+
+  document.getElementById("dirCount").textContent = `${filtered.length} café${filtered.length===1?'':'s'} shown`;
+
+  const container = document.getElementById("dirResults");
+  if(filtered.length===0){
+    container.innerHTML = `<div class="empty-state">No cafés match that search. Try a different term or clear the filter.</div>`;
+    return;
+  }
+
+  // group by neighborhood, preserving NEIGHBORHOODS order
+  let html = "";
+  NEIGHBORHOODS.forEach(nb=>{
+    const group = filtered.filter(c=>c.area===nb.area);
+    if(group.length===0) return;
+    html += `<div class="dir-neighborhood-block">
+      <h3><span class="folder-ico"></span>${nb.name} <span class="nct">${group.length} café${group.length===1?'':'s'}</span></h3>
+      <div class="dir-grid">${group.map(cafeCardHTML).join("")}</div>
+    </div>`;
+  });
+  container.innerHTML = html;
+}
+
+// ---------- Map ----------
+function renderMapLegend(){
+  const el = document.getElementById("mapLegend");
+  el.innerHTML = NEIGHBORHOODS.map(n=>`
+    <span class="legend-item" data-area="${n.area}" onclick="toggleLegend('${n.area}')">
+      <span class="legend-dot" style="background:${n.color}"></span>${n.name}
+    </span>`).join("");
+}
+let hiddenAreas = new Set();
+let leafletMarkers = {}; // area -> [marker,...]
+function toggleLegend(area){
+  if(hiddenAreas.has(area)) hiddenAreas.delete(area); else hiddenAreas.add(area);
+  document.querySelectorAll(`.legend-item[data-area="${area}"]`).forEach(el=>el.classList.toggle("dim"));
+  (leafletMarkers[area]||[]).forEach(m=>{
+    if(hiddenAreas.has(area)) leafletCityMap.removeLayer(m);
+    else m.addTo(leafletCityMap);
+  });
+}
+
+// smart, always-live links (no hardcoded/guessed URLs that can go stale)
+function mapsLink(c){ return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.name+" "+c.address)}`; }
+function websiteLink(c){ return c.website || `https://www.google.com/search?q=${encodeURIComponent(c.name+" "+c.address+" official website")}`; }
+function instagramLink(c){ return c.instagram || `https://www.instagram.com/explore/search/keyword/?q=${encodeURIComponent(c.name+" "+c.neighborhood+" Columbus Ohio")}`; }
+
+let leafletCityMap = null;
+function renderCityMap(){
+  const mapEl = document.getElementById("leafletMap");
+  if(!mapEl || typeof L === "undefined") return;
+
+  if(leafletCityMap){ leafletCityMap.remove(); leafletCityMap = null; }
+  leafletMarkers = {};
+
+  const lats = CAFES.map(c=>c.lat), lngs = CAFES.map(c=>c.lng);
+  const bounds = L.latLngBounds(
+    [Math.min(...lats), Math.min(...lngs)],
+    [Math.max(...lats), Math.max(...lngs)]
+  );
+
+  leafletCityMap = L.map(mapEl, { scrollWheelZoom:false });
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
+  }).addTo(leafletCityMap);
+  leafletCityMap.fitBounds(bounds, {padding:[36,36]});
+
+  CAFES.forEach(c=>{
+    const nb = NB_BY_AREA[c.area];
+    const icon = L.divIcon({
+      className: "",
+      html: `<div class="map-pin-marker" style="width:16px;height:16px;background:${nb.color};"></div>`,
+      iconSize: [16,16],
+      iconAnchor: [8,8],
+      popupAnchor: [0,-8]
+    });
+    const marker = L.marker([c.lat, c.lng], { icon });
+
+    const popupHtml = `
+      <div class="pp-tb ${tbClass(c.id)}">
+        <span>${c.name}</span>
+        <span class="pp-close" onclick="leafletCityMap.closePopup();">×</span>
+      </div>
+      <div class="pp-body">
+        <div class="pp-name">${c.name}</div>
+        <div class="pp-meta">${c.neighborhood} · ★ ${c.rating.toFixed(1)}</div>
+        <div class="pp-actions">
+          <a class="pp-btn pp-primary" href="${mapsLink(c)}" target="_blank" rel="noopener">Google Maps ↗</a>
+          <a class="pp-btn" href="${websiteLink(c)}" target="_blank" rel="noopener">Website ↗</a>
+          <a class="pp-btn" href="${instagramLink(c)}" target="_blank" rel="noopener">Instagram ↗</a>
+          <button class="pp-btn" onclick="openCafe('${c.id}')">Full profile →</button>
+        </div>
+      </div>`;
+    marker.bindPopup(popupHtml, { closeButton:false, maxWidth:260, minWidth:220 });
+
+    if(!hiddenAreas.has(c.area)) marker.addTo(leafletCityMap);
+    (leafletMarkers[c.area] = leafletMarkers[c.area]||[]).push(marker);
+  });
+}
+
+// ---------- Cafe detail ----------
+function priceDots(level){
+  let out = "";
+  for(let i=1;i<=3;i++){ out += `<span class="${i<=level?'on':''}">$</span>`; }
+  return `<span class="price-dots">${out}</span>`;
+}
+
+function renderCafeDetail(id){
+  const c = CAFE_BY_ID[id];
+  const el = document.getElementById("cafeDetailContent");
+  if(!c){ el.innerHTML = "<p>Café not found.</p>"; return; }
+  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.name+" "+c.address)}`;
+  const tags = c.tags.map(t=>`<span class="tag">${t}</span>`).join("");
+  const tb = tbClass(c.id);
+
+  // more from this neighborhood
+  const more = CAFES.filter(x=>x.area===c.area && x.id!==c.id).slice(0,3);
+
+  el.innerHTML = `
+    <button class="back-link" onclick="go('directory','${c.area}')">← Back to ${c.neighborhood}</button>
+    <div class="win cd-window">
+      <div class="titlebar ${tb}">
+        <span class="tb-title"><span class="tb-icon"></span> ${c.name.toUpperCase()}.APP</span>
+        <span class="win-controls"><span class="wc">–</span><span class="wc">▢</span><span class="wc close">×</span></span>
+      </div>
+      <div class="cd-inner">
+    <div class="cd-head">
+      <div>
+        <h1>${c.name}</h1>
+        <div class="cd-nbhd"><button onclick="openDirectoryFiltered('${c.area}')">${c.neighborhood}</button></div>
+      </div>
+      <div class="cd-rating"><b>★ ${c.rating.toFixed(1)}</b><span>Public rating</span></div>
+    </div>
+    <div class="cd-body">
+      <div>
+        <p class="cd-blurb">${c.blurb}</p>
+        <div class="cd-tags">${tags}</div>
+      </div>
+      <div class="cd-facts">
+        <div class="fact-row">
+          <div class="fact-label">Address</div>
+          <div class="fact-value"><a href="${mapsUrl}" target="_blank" rel="noopener">${c.address} ↗</a></div>
+        </div>
+        <div class="fact-row">
+          <div class="fact-label">Hours</div>
+          <div class="fact-value">${c.hours}</div>
+        </div>
+        ${c.phone ? `<div class="fact-row"><div class="fact-label">Phone</div><div class="fact-value">${c.phone}</div></div>` : ``}
+        <div class="fact-row">
+          <div class="fact-label">Price range</div>
+          <div class="fact-value">${priceDots(c.price)}</div>
+        </div>
+        <div class="fact-row">
+          <div class="fact-label">Neighborhood</div>
+          <div class="fact-value">${c.neighborhood}</div>
+        </div>
+      </div>
+    </div>
+      </div>
+    </div>
+    ${more.length? `
+    <div class="cd-more">
+      <div class="section-head"><h2>More in ${c.neighborhood}</h2></div>
+      <div class="featured-grid">${more.map(cafeCardHTML).join("")}</div>
+    </div>` : ``}
+  `;
+  window.scrollTo({top:0});
+}
+
+// ---------- Init ----------
+function initApp(){
+  renderStats();
+  renderLineMap();
+  renderFeatured();
+  renderNbhdGrid();
+  renderChips();
+  renderDirectory();
+  renderMapLegend();
+
+  const parts = location.hash.replace("#","").split("/").filter(Boolean);
+  if(parts.length){ go(parts[0], parts[1]); }
+  else { go("home"); }
+}
+document.addEventListener("DOMContentLoaded", initApp);
+
+
+</script>
+</body>
+</html>
